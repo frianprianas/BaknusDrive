@@ -215,7 +215,9 @@ func SyncMailcowUsers() error {
 				log.Printf("Failed to create user %s: %v", user.Email, err)
 			}
 		} else {
-			existingUser.Role = user.Role
+			if existingUser.Role == "" {
+				existingUser.Role = user.Role
+			}
 
 			// Only migrate quota if they are using one of the old/new default standard values.
 			// If an admin manually set it to something else (e.g. 20GB), preserve it.

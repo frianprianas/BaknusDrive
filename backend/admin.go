@@ -149,9 +149,10 @@ type UpdateUserRequest struct {
 	Quota    int64   `json:"quota"`
 	IsActive *bool   `json:"is_active"`
 	Class    *string `json:"class"`
+	Role     *string `json:"role"`
 }
 
-// AdminUpdateUser lets admin update user quota and active status
+// AdminUpdateUser lets admin update user quota, role, class, and active status
 func AdminUpdateUser(c *gin.Context) {
 	targetUID := c.Param("id") // user email
 	var req UpdateUserRequest
@@ -174,6 +175,22 @@ func AdminUpdateUser(c *gin.Context) {
 	}
 	if req.Class != nil {
 		user.Class = *req.Class
+	}
+	if req.Role != nil {
+		trimmedRole := strings.TrimSpace(*req.Role)
+		switch strings.ToLower(trimmedRole) {
+		case "guru":
+			user.Role = "Guru"
+		case "siswa":
+			user.Role = "Siswa"
+		case "tu":
+			user.Role = "TU"
+		case "admin":
+			user.Role = "Admin"
+		default:
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Role tidak valid. Gunakan: Guru, Siswa, TU, atau Admin"})
+			return
+		}
 	}
 
 	if err := DB.Save(&user).Error; err != nil {

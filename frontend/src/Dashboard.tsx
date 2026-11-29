@@ -83,6 +83,8 @@ export default function Dashboard() {
     const [quotaModal, setQuotaModal] = useState<{ visible: boolean, user: any }>({ visible: false, user: null });
     const [tempQuotaGB, setTempQuotaGB] = useState<string>("");
     const [tempClass, setTempClass] = useState<string>("");
+    const [tempRole, setTempRole] = useState<string>("Siswa");
+    const normalizeUserRole = (r?: string) => (['Guru', 'Siswa', 'TU', 'Admin'].find(opt => opt.toLowerCase() === (r || '').toLowerCase())) || 'Siswa';
     const [userActivityModal, setUserActivityModal] = useState<{ visible: boolean, user: any, activities: any[], loading: boolean }>({
         visible: false,
         user: null,
@@ -1523,13 +1525,14 @@ export default function Dashboard() {
         ...((user?.role?.toLowerCase() === 'admin') ? [{ id: 'admin', icon: Shield, label: 'Admin Panel' }] : [])
     ];
 
-    const handleAdminUpdateUser = async (email: string, newQuota?: number, is_active?: boolean, newClass?: string) => {
+    const handleAdminUpdateUser = async (email: string, newQuota?: number, is_active?: boolean, newClass?: string, newRole?: string) => {
         try {
             const token = localStorage.getItem('token');
             const data: any = {};
             if (newQuota !== undefined) data.quota = newQuota;
             if (is_active !== undefined) data.is_active = is_active;
             if (newClass !== undefined) data.class = newClass;
+            if (newRole !== undefined) data.role = newRole;
 
             await axios.put(`/api/admin/user/${email}`, data, {
                 headers: { Authorization: `Bearer ${token}` }
@@ -2361,9 +2364,17 @@ export default function Dashboard() {
                                                                 </div>
                                                             </td>
                                                             <td className="px-6 py-5">
-                                                                <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
-                                                                    {u.role}
-                                                                </span>
+                                                                <select
+                                                                    value={normalizeUserRole(u.role)}
+                                                                    onChange={(e) => handleAdminUpdateUser(u.id || u.email, undefined, undefined, undefined, e.target.value)}
+                                                                    aria-label={`Ubah role ${u.full_name || u.email}`}
+                                                                    className="px-3 py-1.5 rounded-full text-sm font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800 cursor-pointer outline-none focus:ring-2 focus:ring-blue-500"
+                                                                >
+                                                                    <option value="Guru">Guru</option>
+                                                                    <option value="Siswa">Siswa</option>
+                                                                    <option value="TU">TU</option>
+                                                                    <option value="Admin">Admin</option>
+                                                                </select>
                                                             </td>
                                                             <td className="px-6 py-5 text-slate-700 dark:text-slate-300 text-base font-bold">
                                                                 {u.class || '-'}
@@ -2428,6 +2439,7 @@ export default function Dashboard() {
                                                                         setQuotaModal({ visible: true, user: u });
                                                                         setTempQuotaGB((u.quota / (1024 * 1024 * 1024)).toString());
                                                                         setTempClass(u.class || "");
+                                                                        setTempRole(normalizeUserRole(u.role));
                                                                     }}
                                                                     className="px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl text-sm font-bold transition-colors dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600 flex items-center gap-1.5"
                                                                 >
@@ -3819,6 +3831,17 @@ export default function Dashboard() {
                                     />
                                     <div className="absolute right-5 top-1/2 -translate-y-1/2 font-bold text-slate-400 pointer-events-none">GB</div>
                                 </div>
+                                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3 ml-1">Role Pengguna</label>
+                                <select
+                                    value={tempRole}
+                                    onChange={(e) => setTempRole(e.target.value)}
+                                    className="w-full px-5 py-4 mb-4 bg-slate-50 dark:bg-slate-900/50 border-2 border-slate-100 dark:border-slate-700 rounded-2xl focus:border-blue-500 focus:ring-0 outline-none transition-all text-sm font-bold text-slate-800 dark:text-white"
+                                >
+                                    <option value="Guru">Guru</option>
+                                    <option value="Siswa">Siswa</option>
+                                    <option value="TU">TU</option>
+                                    <option value="Admin">Admin</option>
+                                </select>
                                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3 ml-1">Kelas Siswa / Kategori</label>
                                 <input
                                     type="text"
@@ -3843,7 +3866,7 @@ export default function Dashboard() {
                                     onClick={() => {
                                         const bytes = parseFloat(tempQuotaGB) * 1024 * 1024 * 1024;
                                         if (!isNaN(bytes) && bytes > 0) {
-                                            handleAdminUpdateUser(quotaModal.user.id || quotaModal.user.email, Math.round(bytes), undefined, tempClass);
+                                            handleAdminUpdateUser(quotaModal.user.id || quotaModal.user.email, Math.round(bytes), undefined, tempClass, tempRole);
                                             setQuotaModal({ visible: false, user: null });
                                         } else {
                                             alert("Masukkan angka yang valid");
