@@ -83,9 +83,9 @@ func CheckFolderAccess(userID string, folderID uint) (bool, bool) {
 
 	currentFolderID := &folderID
 	for currentFolderID != nil {
-		// 1. Check if user is the receiver of a share
+		// 1. Check if user is the receiver of a share (case-insensitive to match ListSharedWithMe)
 		var share models.Share
-		if err := DB.Where("folder_id = ? AND (shared_with = ? OR shared_with = ? OR shared_with = ?)", *currentFolderID, currentUser.Email, "ROLE:"+currentUser.Role, "CLASS:"+currentUser.Class).First(&share).Error; err == nil {
+		if err := DB.Where("folder_id = ? AND (LOWER(shared_with) = LOWER(?) OR LOWER(shared_with) = LOWER(?) OR LOWER(shared_with) = LOWER(?))", *currentFolderID, currentUser.Email, "ROLE:"+currentUser.Role, "CLASS:"+currentUser.Class).First(&share).Error; err == nil {
 			if share.IsBlindDrop {
 				// If the target folder is a subfolder of this blind drop (folderID != *currentFolderID),
 				// only the creator of the target folder or the share creator (share.SharedBy) is allowed access.
@@ -104,7 +104,7 @@ func CheckFolderAccess(userID string, folderID uint) (bool, bool) {
 
 		// 2. Check if user is the creator (sender) of a share
 		var ownerShare models.Share
-		if err := DB.Where("folder_id = ? AND shared_by = ?", *currentFolderID, userID).First(&ownerShare).Error; err == nil {
+		if err := DB.Where("folder_id = ? AND LOWER(shared_by) = LOWER(?)", *currentFolderID, userID).First(&ownerShare).Error; err == nil {
 			return true, ownerShare.IsBlindDrop
 		}
 
@@ -169,7 +169,7 @@ func ListDrive(c *gin.Context) {
 					currentFolderID := &pid
 					for currentFolderID != nil {
 						var share models.Share
-						if err := DB.Where("folder_id = ? AND shared_by = ?", *currentFolderID, userID).First(&share).Error; err == nil {
+						if err := DB.Where("folder_id = ? AND LOWER(shared_by) = LOWER(?)", *currentFolderID, userID).First(&share).Error; err == nil {
 							isShareCreator = true
 							break
 						}
